@@ -31,6 +31,7 @@ namespace basicClasses
         string rftHeader = @"{\rtf1\ansi\ansicpg1251\deff0\deflang1049{\fonttbl{\f0\fnil\fcharset204{\*\fname Courier New;}Courier New CYR;}}";
         string rftHeaderViewkind = @"\viewkind4\uc1\pard\cf1\f0\fs24 ";
         string rftHeaderColorTbl = @"{\colortbl ;\red138\green43\blue226;\red139\green0\blue0;\red0\green139\blue139;\red0\green0\blue205;\red255\green224\blue204;\red252\green133\blue184;\red250\green10\blue27;\red77\green166\blue255;\red203\green151\blue255;\red255\green172\blue132;\red191\green235\blue182;\red163\green192\blue254;}";
+        Encoding RTFencoding = Encoding.GetEncoding(1251);
         opis RTFColorSheme;
         int maxLimitToAutoexpandNT = 5;
         int refListMaxCouToExp = 12;
@@ -470,8 +471,7 @@ namespace basicClasses
         public string GetPointedWord(Point p)
         {
             int i = richTextBox3.GetCharIndexFromPosition(p);
-
-            //textBox4.Text = richTextBox3.GetCharIndexFromPosition(e.Location).ToString();
+            
             string w = GetWordAtIdx(i);
 
             PointedWord = w;
@@ -572,7 +572,7 @@ namespace basicClasses
                         rez = GetColorIdxForNotion("backgr");
                 }
 
-                if (HighlightedWord == n.PartitionName)
+                if (HighlightedWord == n.PartitionName || n[ModelNotion.formz].isHere(HighlightedWord))
                     rez = GetColorIdxForNotion("selected");
 
                 if (highlightDerivants && OntologyTreeBuilder.ContainNonPrefixedSuffixed(intellection, HighlightedWordRootOfDerivants))
@@ -601,7 +601,7 @@ namespace basicClasses
 
         void BuildContextGlobalWordForms()
         {
-            wordForms = new Dictionary<string, List<string>>(Parser.ContextGlobal["words"].listCou);
+            wordForms = new Dictionary<string, List<string>>(Parser.ContextGlobal["words"].listCou * 2);
 
             Parser.ContextGlobal["words"].RunOnItems(x =>
             {
@@ -618,12 +618,7 @@ namespace basicClasses
 
             BuildContextGlobalWordForms();
 
-            StringBuilder SB = new StringBuilder();
-
-            Rectangle r = richTextBox3.DisplayRectangle;
-            Point p = new Point(140, r.Height - 13);  // y= 440
-
-            int uuu = richTextBox3.GetCharIndexFromPosition(p);
+            StringBuilder SB = new StringBuilder();      
 
             int selid = this.richTextBox3.SelectionStart;
 
@@ -651,7 +646,7 @@ namespace basicClasses
                         SB.Append(GetColorForNotion(curr));
                     }
 
-                    SB.Append(string.IsNullOrWhiteSpace(s) ? "" : " " + s.Replace("{", "\\{").Replace("}", "\\}"));
+                    AppendEncodeCyrillicAsRtfText(" " + s, SB);
                     cou++;
                 }
                 SB.Append(@"\line ");
@@ -663,6 +658,20 @@ namespace basicClasses
             this.richTextBox3.Rtf = rftHeader + RTF + "}";
             this.richTextBox3.SelectionStart = selid;
 
+        }
+
+        private void AppendEncodeCyrillicAsRtfText(string text, StringBuilder sb)
+        {
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                foreach (byte b in RTFencoding.GetBytes(text.Replace("{", "\\{").Replace("}", "\\}")))
+                {
+                    if (b < 128)
+                        sb.Append((char)b);
+                    else
+                        sb.AppendFormat(@"\'{0:x2}", b);
+                }
+            }           
         }
 
         #endregion COLORING command editor
@@ -2535,7 +2544,7 @@ namespace basicClasses
             foreach(var k in wordForms.Keys)
             {
                 o.Vset(k,"");
-            }          
+            }
 
             GlobalParamsProvider.Set("word forms", o);
         }
