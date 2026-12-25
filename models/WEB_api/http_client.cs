@@ -394,8 +394,9 @@ namespace basicClasses.models.WEB_api
             return inf;
         }
 
-        public byte[] DownloadBytes(string StringWebResource)
+        public byte[] DownloadBytes(string StringWebResource, out string error)
         {
+            error = "";
             byte[] rez = null;
             if (string.IsNullOrEmpty(StringWebResource))
                 return null;
@@ -415,7 +416,7 @@ namespace basicClasses.models.WEB_api
             }
             catch (WebException e)
             {
-               
+                error = e.Message;
             }
             
 

@@ -175,10 +175,16 @@ namespace basicClasses.models.WEB_api
 
                 if (ex.isHere(DownloadBytes))
                 {
-                    var fi = hc.DownloadBytes(ex.V(DownloadBytes));
+                    string error;
+                    var fi = hc.DownloadBytes(ex.V(DownloadBytes), out error);
                     rez = fi == null ? false : fi.Length > 0;
                     t[webResponceModel.responseData]["data"].bodyObject = fi;
                     t[webResponceModel.responseData].Vset("length", (fi == null ? 0 : fi.Length).ToString() );
+
+                    if (error != null)
+                    {
+                        t[webResponceModel.responseData].Vset("error", error);
+                    }
                 }
                 
 
